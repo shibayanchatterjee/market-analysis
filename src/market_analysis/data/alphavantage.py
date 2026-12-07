@@ -116,21 +116,51 @@ class AlphaVantageProvider:
             self._recent.popleft()
         if len(self._recent) >= self.requests_per_minute:
             self._sleep(60 - (now - self._recent[0]) + 0.5)
+        elif self._recent and now - self._recent[-1] < MIN_INTERVAL:
+            # Free keys also refuse bursts faster than ~1 request/second.
+            self._sleep(MIN_INTERVAL - (now - self._recent[-1]))
         self._recent.append(time.monotonic())
 
     def _get(self, **params) -> dict:
-        if self.budget.remaining <= 0:
-            raise RateLimitError(f"daily Alpha Vantage budget of {self.budget.daily_limit} spent")
-        self._throttle()
-        resp = self.session.get(BASE_URL, params={**params, "apikey": self.api_key}, timeout=30)
-        self.budget.spend()
-        resp.raise_for_status()
-        payload = resp.json()
-        check_payload(payload)
-        if any(k in payload for k in ("Note", "Information")) and len(payload) == 1:
-            self.budget.exhaust()
-            raise RateLimitError(next(iter(payload.values())))
-        return payload
+        for attempt in range(BURST_RETRIES + 1):
+            if self.budget.remaining <= 0:
+                raise RateLimitError(f"daily Alpha Vantage budget of {self.budget.daily_limit} spent")
+            self._throttle()
+            resp = self.session.get(BASE_URL, params={**params, "apikey": self.api_key}, timeout=30)
+            self.budget.spend()
+            resp.raise_for_status()
+            payload = resp.json()
+            check_payload(payload)
+            notice = limit_notice(payload)
+            if notice is None:
+                return payload
+            if is_burst_notice(notice) and attempt < BURST_RETRIES:
+                self._sleep(BURST_BACKOFF * (attempt + 1))
+                continue
+            if not is_burst_notice(notice):
+                self.budget.exhaust()
+            raise RateLimitError(notice)
+        raise AssertionError("unreachable")
+
+
+MIN_INTERVAL = 1.2  # seconds between requests
+BURST_RETRIES = 2
+BURST_BACKOFF = 2.0  # seconds, multiplied by attempt number
+
+
+def limit_notice(payload: dict) -> str | None:
+    """The text of a rate-limit / plan notice, if the payload is only that."""
+    if len(payload) == 1 and next(iter(payload)) in ("Note", "Information"):
+        return str(next(iter(payload.values())))
+    return None
+
+
+def is_burst_notice(text: str) -> bool:
+    """Alpha Vantage's per-second refusal (retryable) vs the daily cap (not).
+
+    The burst message also mentions the 25/day limit, so match on 'per second'.
+    """
+    return "per second" in text.lower() or "spreading out" in text.lower()
 
 
 def check_payload(payload: dict) -> None:

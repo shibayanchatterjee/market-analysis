@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from market_analysis.config import Asset
@@ -36,9 +37,10 @@ def test_parse_crypto_prefers_usd_fields():
 
 def test_parse_metal_records():
     df = parse_metal_history(load("av_metal.json"))
-    assert df.loc["2026-12-04", "close"] == pytest.approx(2710.5)
+    assert df.index.max() == pd.Timestamp("2026-12-06")  # real response shape, trimmed
+    assert df["close"].iloc[-1] == pytest.approx(3809.9606850157)
     # Close-only series: OHL filled from close so features can still be computed.
-    assert df.loc["2026-12-04", "high"] == pytest.approx(2710.5)
+    assert df["high"].iloc[-1] == df["close"].iloc[-1]
 
 
 def test_parse_errors():
@@ -103,3 +105,31 @@ def test_budget_blocks_requests_without_calling(tmp_path):
     with pytest.raises(RateLimitError):
         provider.daily(Asset("SPY", "indices", av="SPY"))
     assert session.calls == []
+
+
+BURST = {"Information": "Thank you for using Alpha Vantage! Please consider spreading out your free API requests "
+                        "more sparingly (1 request per second). ... lift the free key rate limit (25 requests per day)"}
+
+
+def test_burst_notice_is_retried_not_treated_as_daily_cap(tmp_path):
+    provider, session = make_provider(tmp_path, [BURST, load("av_daily.json")])
+    df = provider.daily(Asset("SPY", "indices", av="SPY"))
+    assert len(df) == 3
+    assert len(session.calls) == 2
+    assert provider.budget.remaining == 23  # both calls counted, budget not exhausted
+
+
+def test_repeated_burst_notice_gives_up_without_exhausting(tmp_path):
+    provider, _ = make_provider(tmp_path, [BURST, BURST, BURST])
+    with pytest.raises(RateLimitError):
+        provider.daily(Asset("SPY", "indices", av="SPY"))
+    assert provider.budget.remaining == 22
+
+
+def test_requests_are_spaced_at_least_a_second(tmp_path):
+    sleeps = []
+    session = FakeSession([load("av_daily.json"), load("av_daily.json")])
+    provider = AlphaVantageProvider("KEY", RequestBudget(tmp_path / "b.json", 25), session=session, sleep=sleeps.append)
+    provider.daily(Asset("SPY", "indices", av="SPY"))
+    provider.daily(Asset("QQQ", "indices", av="QQQ"))
+    assert len(sleeps) == 1 and sleeps[0] > 1.0

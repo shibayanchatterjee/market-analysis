@@ -24,7 +24,7 @@ copy .env.example .env   # then add your Alpha Vantage key (optional)
 | Source | Role | Notes |
 |---|---|---|
 | yfinance | Full price history; platinum | No key needed. Prices are split- and dividend-adjusted. |
-| Alpha Vantage | Latest daily bars | Free key: 25 requests a day, and only the last 100 bars of stock history. |
+| Alpha Vantage | Latest daily bars, gold & silver spot | Free key: 25 requests a day, about 1 a second, and only the last 100 bars of stock history. |
 
 Prices are cached in `data/raw/<source>/<asset_class>/<symbol>.parquet`, and updates are incremental. `ma fetch` updates yfinance for every symbol, then spends the Alpha Vantage request budget on the symbols it updated longest ago. The budget is tracked across runs in `data/state/av_budget.json`.
 
