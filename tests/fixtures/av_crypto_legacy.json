@@ -1,0 +1,11 @@
+{
+  "Meta Data": {"2. Digital Currency Code": "BTC", "4. Market Code": "EUR"},
+  "Time Series (Digital Currency Daily)": {
+    "2026-12-04": {"1a. open (EUR)": "90000", "1b. open (USD)": "99000", "2a. high (EUR)": "91000", "2b. high (USD)": "100100",
+                   "3a. low (EUR)": "89000", "3b. low (USD)": "97900", "4a. close (EUR)": "90500", "4b. close (USD)": "99550",
+                   "5. volume": "1234.5", "6. market cap (USD)": "1234.5"},
+    "2026-12-03": {"1a. open (EUR)": "89000", "1b. open (USD)": "97900", "2a. high (EUR)": "90500", "2b. high (USD)": "99550",
+                   "3a. low (EUR)": "88000", "3b. low (USD)": "96800", "4a. close (EUR)": "90000", "4b. close (USD)": "99000",
+                   "5. volume": "1100.0", "6. market cap (USD)": "1100.0"}
+  }
+}

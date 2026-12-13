@@ -1,0 +1,49 @@
+# Watchlists per asset class. Per symbol, `av` / `yf` override the symbol used
+# for Alpha Vantage / yfinance; set one to null when that source lacks it.
+# Index levels are tracked through ETFs (Alpha Vantage serves no index series).
+indices:
+  kind: equity
+  symbols:
+    - {symbol: SPY, name: "S&P 500 (SPY)"}
+    - {symbol: QQQ, name: "Nasdaq-100 (QQQ)"}
+    - {symbol: DIA, name: "Dow Jones (DIA)"}
+
+nasdaq:
+  kind: equity
+  symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AVGO, COST, NFLX]
+
+sp500:
+  kind: equity
+  symbols:
+    - JPM
+    - V
+    - UNH
+    - XOM
+    - LLY
+    - JNJ
+    - PG
+    - HD
+    - MA
+    - {symbol: BRK-B, av: BRK.B, yf: BRK-B}
+
+dow:
+  kind: equity
+  symbols: [GS, CAT, MCD, BA, KO, DIS, IBM, HON, AXP, CVX]
+
+crypto:
+  kind: crypto
+  symbols:
+    - {symbol: BTC, name: Bitcoin, yf: BTC-USD}
+    - {symbol: ETH, name: Ethereum, yf: ETH-USD}
+    - {symbol: SOL, name: Solana, yf: SOL-USD}
+    - {symbol: XRP, name: XRP, yf: XRP-USD}
+    - {symbol: ADA, name: Cardano, yf: ADA-USD}
+    - {symbol: DOGE, name: Dogecoin, yf: DOGE-USD}
+
+metals:
+  kind: metal
+  symbols:
+    - {symbol: GOLD, name: Gold, av: GOLD, yf: "GC=F"}
+    - {symbol: SILVER, name: Silver, av: SILVER, yf: "SI=F"}
+    # Alpha Vantage has no platinum series.
+    - {symbol: PLATINUM, name: Platinum, av: null, yf: "PL=F"}

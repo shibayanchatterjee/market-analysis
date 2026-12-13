@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.env
+# runtime output (root only; src/market_analysis/data and models are code)
+/data/
+/models/
+/reports/
